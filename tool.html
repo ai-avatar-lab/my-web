@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宠物洗护报价计算器</title>
+<style>
+  :root{
+    --bg: #fdf7f0;
+    --bg-2: #f8ece0;
+    --card: #ffffff;
+    --line: #eddcc9;
+    --text: #40342c;
+    --muted: #8d7a6b;
+    --accent: #c9703f;
+    --accent-dark: #a75a2e;
+    --accent-soft: #fbeadf;
+    --green: #6f8f5f;
+    --radius: 18px;
+  }
+
+  *{ box-sizing: border-box; margin: 0; padding: 0; }
+
+  body{
+    min-height: 100%;
+    background:
+      radial-gradient(900px 520px at 8% -12%, #ffefe2 0%, transparent 62%),
+      radial-gradient(760px 480px at 100% 0%, #fdf0e4 0%, transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    padding: clamp(22px, 5vw, 56px) clamp(14px, 4vw, 32px) clamp(40px, 7vw, 72px);
+    display: flex;
+    justify-content: center;
+  }
+
+  .app{
+    width: 100%;
+    max-width: 720px;
+  }
+
+  /* ===== 页头 ===== */
+  .head{
+    text-align: center;
+    margin-bottom: clamp(22px, 4vw, 34px);
+  }
+
+  .badge{
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: .18em;
+    color: var(--accent-dark);
+    background: var(--accent-soft);
+    border: 1px solid #f3d9c7;
+    border-radius: 999px;
+    padding: 4px 14px;
+    margin-bottom: 14px;
+  }
+
+  .head h1{
+    font-size: clamp(22px, 5.4vw, 32px);
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: #3a2e26;
+  }
+
+  .head p{
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ===== 卡片 ===== */
+  .card{
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: clamp(18px, 3.6vw, 26px);
+    box-shadow: 0 18px 40px -30px rgba(120,80,50,.55);
+    margin-bottom: 16px;
+  }
+
+  .card-title{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .card-title h2{
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: #4a3a30;
+  }
+
+  .card-title .hint{
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ===== 服务项目 ===== */
+  .items{
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  @media (min-width: 560px){
+    .items{ grid-template-columns: 1fr 1fr; }
+  }
+
+  .item{
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fffdfb;
+    cursor: pointer;
+    transition: border-color .22s ease, background .22s ease, box-shadow .22s ease, transform .18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .item:hover{ border-color: #e3c9b2; }
+
+  .item input{
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+  }
+
+  .tick{
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1.6px solid #d9c4b0;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .2s ease, border-color .2s ease;
+  }
+
+  .tick::after{
+    content: "";
+    width: 10px;
+    height: 6px;
+    border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(-45deg) translateY(-1px) scale(.6);
+    opacity: 0;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+
+  .item input:checked ~ .tick{
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .item input:checked ~ .tick::after{
+    opacity: 1;
+    transform: rotate(-45deg) translateY(-1px) scale(1);
+  }
+
+  .item input:checked ~ .name{ color: #3a2e26; font-weight: 600; }
+
+  .item:has(input:checked){
+    border-color: #dfae8c;
+    background: #fff8f2;
+    box-shadow: 0 6px 18px -14px rgba(201,112,63,.9);
+  }
+
+  .item input:focus-visible ~ .tick{
+    outline: 2px solid rgba(201,112,63,.45);
+    outline-offset: 2px;
+  }
+
+  .name{
+    flex: 1 1 auto;
+    font-size: 14px;
+    color: #5a4a3e;
+    transition: color .2s ease;
+  }
+
+  .price{
+    flex: 0 0 auto;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== 数量 ===== */
+  .qty-row{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .qty-label{
+    font-size: 14px;
+    color: #5a4a3e;
+  }
+
+  .qty-label span{
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .stepper{
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fffdfb;
+    overflow: hidden;
+  }
+
+  .stepper button{
+    width: 42px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--accent-dark);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .18s ease;
+  }
+
+  .stepper button:hover{ background: var(--accent-soft); }
+  .stepper button:active{ background: #f6ddcb; }
+
+  .stepper button:disabled{
+    color: #d7c8bb;
+    cursor: not-allowed;
+    background: transparent;
+  }
+
+  #qty{
+    width: 58px;
+    height: 44px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    background: #fff;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: #3a2e26;
+    font-family: inherit;
+    -moz-appearance: textfield;
+  }
+
+  #qty::-webkit-outer-spin-button,
+  #qty::-webkit-inner-spin-button{
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  #qty:focus{ outline: none; background: #fffaf5; }
+
+  /* ===== 合计 ===== */
+  .total{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 20px;
+    border-radius: 16px;
+    border: 1px solid #f0d7c3;
+    background: linear-gradient(180deg, #fff8f1 0%, #fdece0 100%);
+    margin-bottom: 16px;
+  }
+
+  .total .t-label{
+    font-size: 14px;
+    color: #7a6353;
+    letter-spacing: .04em;
+  }
+
+  .total .t-value{
+    font-size: clamp(24px, 6vw, 32px);
+    font-weight: 700;
+    color: var(--accent-dark);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .01em;
+  }
+
+  .total .t-value small{
+    font-size: 14px;
+    font-weight: 500;
+    margin-left: 4px;
+    color: #8d6a51;
+  }
+
+  /* ===== 按钮 ===== */
+  .actions{
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  button.btn{
+    font-family: inherit;
+    font-size: 15px;
+    letter-spacing: .06em;
+    border-radius: 12px;
+    padding: 13px 22px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform .16s ease, box-shadow .22s ease, background .22s ease, color .22s ease;
+    flex: 1 1 160px;
+  }
+
+  .btn-primary{
+    color: #fff;
+    background: linear-gradient(180deg, #d4814f 0%, var(--accent) 55%, var(--accent-dark) 100%);
+    box-shadow: 0 12px 26px -14px rgba(201,112,63,.85);
+  }
+
+  .btn-primary:hover{ filter: brightness(1.04); }
+  .btn-primary:active{ transform: translateY(1px); }
+
+  .btn-ghost{
+    color: var(--accent-dark);
+    background: #fff;
+    border-color: #e8cdb7;
+  }
+
+  .btn-ghost:hover{ background: var(--accent-soft); }
+  .btn-ghost:active{ transform: translateY(1px); }
+
+  .btn-ghost:disabled{
+    color: #bcaa9b;
+    border-color: #ece0d5;
+    background: #fbf7f3;
+    cursor: not-allowed;
+  }
+
+  button.btn:focus-visible{
+    outline: 2px solid rgba(201,112,63,.5);
+    outline-offset: 3px;
+  }
+
+  /* ===== 报价单 ===== */
+  .quote-wrap{ margin-top: 16px; }
+
+  .quote{
+    display: none;
+    background: #fffdf9;
+    border: 1px dashed #e4cbb5;
+    border-radius: 16px;
+    padding: clamp(16px, 3.4vw, 22px);
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 14px;
+    line-height: 1.9;
+    color: #4c3c31;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .quote.show{ display: block; animation: fade .3s ease both; }
+
+  @keyframes fade{
+    from{ opacity: 0; transform: translateY(6px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+
+  .quote .row{
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .quote .sep{
+    height: 1px;
+    background: repeating-linear-gradient(90deg, #e8d4c1 0 6px, transparent 6px 12px);
+    margin: 10px 0;
+  }
+
+  .quote .sum{
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent-dark);
+  }
+
+  /* ===== 复制提示 ===== */
+  .toast{
+    position: fixed;
+    left: 50%;
+    bottom: 32px;
+    transform: translate(-50%, 12px);
+    background: #3f322a;
+    color: #fff9f3;
+    font-size: 13px;
+    letter-spacing: .08em;
+    padding: 9px 20px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+    box-shadow: 0 12px 28px -14px rgba(0,0,0,.7);
+    z-index: 99;
+  }
+
+  .toast.show{
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .copy-area{
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .foot{
+    text-align: center;
+    font-size: 12px;
+    color: #a99787;
+    margin-top: 22px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+
+    <header class="head">
+      <div class="badge">宠物美容 · 明码标价</div>
+      <h1>宠物洗护报价计算器</h1>
+      <p>勾选需要的服务、填写宠物数量，金额实时更新</p>
+    </header>
+
+    <!-- ===== 服务项目 ===== -->
+    <section class="card">
+      <div class="card-title">
+        <h2>选择服务项目</h2>
+        <span class="hint">可多选</span>
+      </div>
+
+      <div class="items" id="items">
+        <label class="item">
+          <input type="checkbox" class="svc" value="30" data-name="基础洗澡">
+          <span class="tick" aria-hidden="true"></span>
+          <span class="name"><span>基础洗澡</span></span>
+          <span class="price">30 元</span>
+        </label>
+
+        <label class="item">
+          <input type="checkbox" class="svc" value="60" data-name="精致洗护">
+          <span class="tick" aria-hidden="true"></span>
+          <span class="name"><span>精致洗护</span></span>
+          <span class="price">60 元</span>
+        </label>
+
+        <label class="item">
+          <input type="checkbox" class="svc" value="80" data-name="造型修剪">
+          <span class="tick" aria-hidden="true"></span>
+          <span class="name"><span>造型修剪</span></span>
+          <span class="price">80 元</span>
+        </label>
+
+        <label class="item">
+          <input type="checkbox" class="svc" value="50" data-name="驱虫护理">
+          <span class="tick" aria-hidden="true"></span>
+          <span class="name"><span>驱虫护理</span></span>
+          <span class="price">50 元</span>
+        </label>
+
+        <label class="item">
+          <input type="checkbox" class="svc" value="15" data-name="指甲修剪">
+          <span class="tick" aria-hidden="true"></span>
+          <span class="name"><span>指甲修剪</span></span>
+          <span class="price">15 元</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ===== 宠物数量 ===== -->
+    <section class="card">
+      <div class="qty-row">
+        <div class="qty-label">
+          宠物数量
+          <span>可选 1 - 5 只</span>
+        </div>
+        <div class="stepper">
+          <button type="button" id="minus" aria-label="减少数量">−</button>
+          <input id="qty" type="number" min="1" max="5" step="1" value="1" inputmode="numeric" aria-label="宠物数量">
+          <button type="button" id="plus" aria-label="增加数量">+</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 合计与操作 ===== -->
+    <div class="total">
+      <span class="t-label">预估合计</span>
+      <span class="t-value" id="total">0<small>元</small></span>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="make">生成报价单</button>
+      <button type="button" class="btn btn-ghost" id="copy" disabled>复制报价</button>
+    </div>
+
+    <!-- ===== 报价单输出 ===== -->
+    <div class="quote-wrap">
+      <div class="quote" id="quote" role="status" aria-live="polite"></div>
+    </div>
+
+    <p class="foot">价格为单只宠物单价 · 实际以到店确认为准</p>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">已复制</div>
+  <textarea class="copy-area" id="copyArea" readonly></textarea>
+
+<script>
+  (function () {
+    'use strict';
+
+    var qtyInput = document.getElementById('qty');
+    var minusBtn = document.getElementById('minus');
+    var plusBtn  = document.getElementById('plus');
+    var totalEl  = document.getElementById('total');
+    var makeBtn  = document.getElementById('make');
+    var copyBtn  = document.getElementById('copy');
+    var quoteEl  = document.getElementById('quote');
+    var toastEl  = document.getElementById('toast');
+    var copyArea = document.getElementById('copyArea');
+    var svcs     = Array.prototype.slice.call(document.querySelectorAll('.svc'));
+
+    var lastQuoteText = '';
+
+    /* ---------- 工具函数 ---------- */
+    function clampQty(v) {
+      var n = parseInt(v, 10);
+      if (isNaN(n)) return 1;
+      if (n < 1) return 1;
+      if (n > 5) return 5;
+      return n;
+    }
+
+    function getQty() {
+      return clampQty(qtyInput.value);
+    }
+
+    function getPicked() {
+      var list = [];
+      for (var i = 0; i < svcs.length; i++) {
+        if (svcs[i].checked) {
+          list.push({
+            name: svcs[i].getAttribute('data-name'),
+            price: Number(svcs[i].value)
+          });
+        }
+      }
+      return list;
+    }
+
+    function calcTotal() {
+      var picked = getPicked();
+      var qty = getQty();
+      var sum = 0;
+      for (var i = 0; i < picked.length; i++) sum += picked[i].price;
+      return sum * qty;
+    }
+
+    /* ---------- 实时合计 ---------- */
+    function refreshTotal() {
+      var total = calcTotal();
+      totalEl.innerHTML = total + '<small>元</small>';
+
+      // 内容变化后旧报价单失效
+      if (lastQuoteText) {
+        quoteEl.classList.remove('show');
+        quoteEl.textContent = '';
+        lastQuoteText = '';
+        copyBtn.disabled = true;
+      }
+    }
+
+    /* ---------- 生成报价单 ---------- */
+    function buildQuote() {
+      var picked = getPicked();
+      var qty = getQty();
+      var unit = 0;
+      for (var i = 0; i < picked.length; i++) unit += picked[i].price;
+      var total = unit * qty;
+
+      var now = new Date();
+      var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+      var dateStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
+                    ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+
+      var lines = [];
+      lines.push('宠物洗护报价单');
+      lines.push('日期：' + dateStr);
+      lines.push('----------------------------');
+      lines.push('所选项目：');
+
+      if (picked.length === 0) {
+        lines.push('（未选择任何项目）');
+      } else {
+        for (var j = 0; j < picked.length; j++) {
+          lines.push('· ' + picked[j].name + '　' + picked[j].price + ' 元');
+        }
+      }
+
+      lines.push('----------------------------');
+      lines.push('单只小计：' + unit + ' 元');
+      lines.push('宠物数量：' + qty + ' 只');
+      lines.push('预估合计：' + total + ' 元');
+      lines.push('----------------------------');
+      lines.push('备注：以上为预估价，实际以到店确认为准。');
+
+      return { text: lines.join('\n'), total: total, picked: picked, qty: qty, unit: unit };
+    }
+
+    function renderQuote(data) {
+      var html = '';
+      html += '<div class="row"><span>宠物洗护报价单</span><span>' + data.qty + ' 只</span></div>';
+      html += '<div class="sep"></div>';
+
+      if (data.picked.length === 0) {
+        html += '<div>所选项目：（未选择任何项目）</div>';
+      } else {
+        for (var i = 0; i < data.picked.length; i++) {
+          html += '<div class="row"><span>' + data.picked[i].name + '</span><span>' +
+                  data.picked[i].price + ' 元</span></div>';
+        }
+      }
+
+      html += '<div class="sep"></div>';
+      html += '<div class="row"><span>单只小计</span><span>' + data.unit + ' 元</span></div>';
+      html += '<div class="row"><span>宠物数量</span><span>' + data.qty + ' 只</span></div>';
+      html += '<div class="row sum"><span>预估合计</span><span>' + data.total + ' 元</span></div>';
+
+      quoteEl.innerHTML = html;
+      quoteEl.classList.add('show');
+    }
+
+    /* ---------- 事件绑定 ---------- */
+    for (var k = 0; k < svcs.length; k++) {
+      svcs[k].addEventListener('change', refreshTotal);
+    }
+
+    qtyInput.addEventListener('input', function () {
+      var raw = qtyInput.value;
+      if (raw === '') { refreshTotal(); return; }
+      // 超过 5 或小于 1 时即时纠正
+      if (raw.length > 1 || parseInt(raw, 10) > 5) {
+        qtyInput.value = clampQty(raw);
+      }
+      refreshTotal();
+    });
+
+    qtyInput.addEventListener('blur', function () {
+      if (!qtyInput.value.trim()) qtyInput.value = 1;
+      qtyInput.value = getQty();
+      refreshTotal();
+    });
+
+    minusBtn.addEventListener('click', function () {
+      var n = getQty() - 1;
+      qtyInput.value = n < 1 ? 1 : n;
+      refreshTotal();
+    });
+
+    plusBtn.addEventListener('click', function () {
+      var n = getQty() + 1;
+      qtyInput.value = n > 5 ? 5 : n;
+      refreshTotal();
+    });
+
+    makeBtn.addEventListener('click', function () {
+      var data = buildQuote();
+      renderQuote(data);
+      lastQuoteText = data.text;
+      copyBtn.disabled = false;
+    });
+
+    /* ---------- 复制（textarea + execCommand 优先，兼容本地双击打开） ---------- */
+    function selectCopyArea(text) {
+      copyArea.value = text;
+      copyArea.removeAttribute('readonly');
+      copyArea.focus();
+      copyArea.select();
+      copyArea.setSelectionRange(0, text.length);
+    }
+
+    function doCopy() {
+      if (!lastQuoteText) return;
+      var ok = false;
+
+      try {
+        selectCopyArea(lastQuoteText);
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+
+      if (!ok) {
+        // 再兜底试一次现代接口（HTTPS 或 localhost 下可用）
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lastQuoteText).then(function () {
+            showToast('已复制');
+          })['catch'](function () {
+            showToast('请长按选中手动复制');
+          });
+          copyArea.setAttribute('readonly', 'readonly');
+          return;
+        }
+        showToast('请长按选中手动复制');
+        copyArea.setAttribute('readonly', 'readonly');
+        return;
+      }
+
+      copyArea.setAttribute('readonly', 'readonly');
+      copyArea.blur();
+      showToast('已复制');
+    }
+
+    var toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toastEl.classList.remove('show');
+      }, 1600);
+    }
+
+    copyBtn.addEventListener('click', doCopy);
+
+    /* ---------- 初始化 ---------- */
+    refreshTotal();
+  })();
+</script>
+</body>
+</html>
